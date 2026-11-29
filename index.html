@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Obviously You’re Not A Golfer</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="cv"></canvas>
+<div id="egg"><div class="eh">Curiosity found</div><div id="eggT"></div></div>
+
+<div id="hud" class="hidden">
+  <div id="info" class="panel">
+    <div class="big"><span id="hHole"></span> <span id="hPar" class="dim"></span></div>
+    <div id="hName" class="dim"></div>
+    <div class="row"><span>Stroke</span><b id="hStroke"></b></div>
+    <div class="row"><span>Round</span><b id="hScore"></b></div>
+    <div class="row hidden" id="hPosRow"><span>Position</span><b id="hPos"></b></div>
+  </div>
+
+  <div id="cond" class="panel">
+    <canvas id="windCv" width="72" height="72"></canvas>
+    <div>
+      <div class="big" id="hWind"></div>
+      <div class="dim hidden" id="hWindSub"></div>
+      <div id="hShotA"></div>
+      <div id="hShotB"></div>
+      <div class="row" id="hDistRow"><span>To pin</span><b id="hDist"></b></div>
+      <div class="row" id="hPlaysRow"><span>Plays</span><b id="hPlays"></b></div>
+      <div class="rule"></div>
+      <div class="row"><span>Lie</span><b id="hLie"></b></div>
+      <div class="row hidden" id="hLieFxRow"><span>Lie effect</span><b id="hLieFx"></b></div>
+      <div class="row hidden" id="hAirRow"><span>Air</span><b id="hAir"></b></div>
+      <div class="row"><span>Stance</span><b id="hStance"></b></div>
+      <div class="row hidden fx" id="hStanceFxRow"><b id="hStanceFx"></b></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="warmText" aria-hidden="true">FAST &#x25B6;&#xFE0E;&#x25B6;&#xFE0E; NORMAL SPEED &#x2605; &#x25B2; &#x25BC; &#x2212; &#xB0; &#xB7; <b>&#x25B6;&#xFE0E; &#x2605; &#x25B2; &#x25BC;</b></div>
+  <div id="comm"></div>
+  <div id="tip"><div id="tipT"></div><button class="btn" id="tipOk">Got it</button></div>
+
+  <div id="bottom">
+    <div id="clubBox" class="panel">
+      <button id="clubPrev" aria-label="Longer club">&#9664;</button>
+      <div id="clubMid"><div id="clubName" class="big"></div><div id="clubDist" class="dim"></div><button id="shotBtn" title="Shot type (T)"></button></div>
+      <button id="clubNext" aria-label="Shorter club">&#9654;</button>
+    </div>
+    <button id="swingBtn">SWING</button>
+    <div id="lvlBox" class="panel">
+      <div class="row"><b id="hLevel"></b><span id="hPoints"></span></div>
+      <div class="row"><span>Coins</span><b id="hCoins"></b></div>
+      <div id="xpBar"><div id="xpFill"></div></div>
+      <button id="menuBtn">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay"><div id="card"></div><div id="prompts"><span><b>A</b>Select</span><span><b>B</b>Back</span></div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/course.js"></script>
+<script src="js/career.js"></script>
+<script src="js/models.js"></script>
+<script src="js/golfer.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/wildlife.js"></script>
+<script src="js/view3d.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

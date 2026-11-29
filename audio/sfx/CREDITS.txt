@@ -1,0 +1,8 @@
+Sound effects in this folder, copied from the Board_Game project (19 Nov 2026). All CC0 1.0 (public domain): no credit required.
+- impact*.ogg: Kenney, www.kenney.nl, "Impact Sounds" (https://kenney.nl/assets/impact-sounds)
+- handleCoins.ogg: Kenney, "50 RPG sound effects" (https://opengameart.org/content/50-rpg-sound-effects)
+- chips-stack-*.ogg: Kenney, "54 casino sound effects" (https://opengameart.org/content/54-casino-sound-effects-card)
+- jingles_*.ogg: Kenney, "85 short music jingles" (https://opengameart.org/content/85-short-music-jingles)
+- music-victory-brass-fanfare.ogg: Spring Spring (Julie Damsgaard), "Just a random fanfare" (https://opengameart.org/content/just-a-random-fanfare)
+- music-victory-rpg-fanfare.ogg: cynicmusic, "Victory fanfare short" (https://opengameart.org/content/victory-fanfare-short)
+- music-victory-orchestra-choir.ogg: nene, "Production theme intro (epic)" (opengameart.org)
