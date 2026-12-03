@@ -1499,7 +1499,7 @@ float cloudShade( vec2 p, float cover ) { float n = cloudNoise( p ) * 0.65 + clo
   }
   function updBirds(dt) {
     if (!hole || (wx && wx.rain) || hole.style.moon) return;
-    if (!flock) { flockWait -= dt; if (flockWait <= 0) spawnFlock(); return; }
+    if (!flock) { flockWait -= dt; if (flockWait <= 0 && !window.View.live) spawnFlock(); return; }      // 2 Dec: a new flock is only made between shots, never during a swing or while the ball is moving
     const f = flock; f.t += dt; f.g.position.addScaledVector(f.vel, dt);
     f.birds.forEach(function (b) {
       const u = b.userData; u.ph += dt * u.rate;
@@ -2062,7 +2062,12 @@ float cloudShade( vec2 p, float cover ) { float n = cloudNoise( p ) * 0.65 + clo
       for (let i = 0; i < a.length; i += 6) { let y = a[i + 1] - 26 * dt; if (y < 0) y += 30; a[i + 1] = y; a[i + 4] = y - 0.9; }
       p.needsUpdate = true; rain.position.set(camera.position.x, camera.position.y - 12, camera.position.z);
     }
-    if (warmIn > 0 && --warmIn === 0) warm();
+    if (warmIn > 0) { calm = 0; if (--warmIn === 0) warm(); } else if (calm < 9) calm++;
+    // 2 Dec: built shaders are kept for good. three.js throws a shader away when the last material using it is disposed, and every hole
+    // disposes its materials, so ten to eighteen shaders were being rebuilt at the start of every hole (a quarter to three quarters of a
+    // second on a real graphics card) and others in mid-play, whenever a flock, a splash or a mark had been cleared and came back. Counting
+    // one extra user on each shader the first time it is seen means it is never thrown away, so each is built once per visit.
+    { const ps = renderer.info.programs; if (ps && ps.length !== pinN) { for (let i = 0; i < ps.length; i++) if (!ps[i].kept) { ps[i].kept = true; ps[i].usedTimes++; } pinN = ps.length; } }
     renderer.render(scene, camera);
   }
 
@@ -2094,7 +2099,7 @@ float cloudShade( vec2 p, float cover ) { float n = cloudNoise( p ) * 0.65 + clo
   // draws every shadow with one shared material and builds a program for it by the kind of object that happens to come first after a
   // change of kind, so a double-sided caster (the flag, a banner) arriving in a new order mid-flight meant a new program. Double-sided
   // casters therefore get a shadow material of their own, which never varies.
-  let warmIn = 0, warmKit = null, dblDepth = null;
+  let warmIn = 0, warmKit = null, dblDepth = null, pinN = -1, calm = 0;
   function warm() {
     const hid = [], cull = [];
     if (!warmKit) {
@@ -2132,6 +2137,6 @@ float cloudShade( vec2 p, float cover ) { float n = cloudNoise( p ) * 0.65 + clo
     for (let i = 0; i < n; i++) { const p = pts[pts.length - n + i]; a.setXYZ(i, p[0], p[2] + 0.04, -p[1]); }
     a.needsUpdate = true; tracerLine.geometry.setDrawRange(0, n); tracerLine.material.opacity = op * 0.85; tracerLine.visible = true;
   }
-  window.View = { progs: function () { return renderer ? renderer.info.programs.length : 0; }, setDay: setDay, greenGrid: greenGrid, setQuality: setQuality, quality: quality, tracer: tracer, solids: solids, clearCrowd: clearCrowd, birdHit: birdHit, setBall: setBall, setFlag: setFlag, mark: mark, setShadows: setShadows, setGrass: setGrass, grassAt: grassAt, setWeather: setWeather, setGolfer: setGolfer, init: init, setHole: setHole, resize: resize, setCamera: setCamera, frame: frame, project: project, pick: pick,
+  window.View = { progs: function () { return renderer ? renderer.info.programs.length : 0; }, settled: function () { return warmIn === 0 && calm >= 3; }, progKeys: function () { return renderer ? renderer.info.programs.map(function (p) { return p.name + '|' + p.cacheKey; }) : []; }, setDay: setDay, greenGrid: greenGrid, setQuality: setQuality, quality: quality, tracer: tracer, solids: solids, clearCrowd: clearCrowd, birdHit: birdHit, setBall: setBall, setFlag: setFlag, mark: mark, setShadows: setShadows, setGrass: setGrass, grassAt: grassAt, setWeather: setWeather, setGolfer: setGolfer, init: init, setHole: setHole, resize: resize, setCamera: setCamera, frame: frame, project: project, pick: pick,
     get map() { return map; } };
 })();

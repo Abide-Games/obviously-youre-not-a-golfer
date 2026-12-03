@@ -168,12 +168,12 @@
       { id: 'gOpus', name: 'Calamity Magnum Opus', price: 8800, spin: 1.35, disp: 1.12, desc: 'Built for maximum spin. +35% spin, 12% less forgiving.' },
       { id: 'xWg', name: 'Titlefight Hokey Cokey Tour Grind', price: 0, elite: true, spin: 1.42, disp: 0.88, sand: 0.08, work: 1.3, desc: 'Tour issue, not for sale. 42% more spin and the best bunker play there is.' }] },
     putter: { label: 'Putter', items: [
-      { id: 'p0', name: 'Hand-me-down putter', price: 0, zone: 0.8, desc: 'A battered blade with a 20% smaller sweet spot.' },
-      { id: 'pTA', name: 'Tommy Armoire Impact No. 2', price: 1300, tempo: 0.95, desc: 'Value blade. Standard sweet spot, slightly steadier stroke.' },
-      { id: 'pWil', name: "Willson't Infinite Buckinghamshire", price: 3450, zone: 1.25, desc: 'Value mallet. 25% bigger sweet spot.' },
-      { id: 'pSpider', name: 'TailorMaid Daddy-Long-Legs Tour X', price: 11250, zone: 1.6, desc: 'High-stability mallet. 60% bigger sweet spot.' },
-      { id: 'pNewport', name: 'Spotty Cameroon Newpork 2', price: 13850, zone: 1.2, tempo: 0.8, desc: 'Classic milled blade for feel: 20% bigger sweet spot and a much slower, more controllable stroke.' },
-      { id: 'xPt', name: 'Spotty Cameroon Circle T', price: 0, elite: true, zone: 1.75, tempo: 0.85, desc: 'Tour issue, not for sale. The biggest sweet spot of any putter and a calm stroke.' }] },
+      { id: 'p0', name: 'Hand-me-down putter', price: 0, zone: 0.9, desc: 'A battered blade with a 10% smaller sweet spot.' },
+      { id: 'pTA', name: 'Tommy Armoire Impact No. 2', price: 1300, tempo: 0.97, desc: 'Value blade. Standard sweet spot, slightly steadier stroke.' },
+      { id: 'pWil', name: "Willson't Infinite Buckinghamshire", price: 3450, zone: 1.12, desc: 'Value mallet. 12% bigger sweet spot.' },
+      { id: 'pSpider', name: 'TailorMaid Daddy-Long-Legs Tour X', price: 11250, zone: 1.3, desc: 'High-stability mallet. 30% bigger sweet spot.' },
+      { id: 'pNewport', name: 'Spotty Cameroon Newpork 2', price: 13850, zone: 1.1, tempo: 0.9, desc: 'Classic milled blade for feel: 10% bigger sweet spot and a slower, more controllable stroke.' },
+      { id: 'xPt', name: 'Spotty Cameroon Circle T', price: 0, elite: true, zone: 1.4, tempo: 0.92, desc: 'Tour issue, not for sale. The biggest sweet spot of any putter and a calm stroke.' }] },
     ball: { label: 'Golf ball', items: [
       { id: 'b0', name: 'Range ball', price: 0, carry: 0.94, spin: 0.7, wind: 1.1, desc: 'Free, and feels like it. 6% short, 30% less spin, blown about more.' },
       { id: 'bPin', name: 'Pinocchio Distance', price: 200, spin: 0.65, desc: 'Cheapest real ball. Claims more distance than it delivers: standard distance, 35% less spin.' },
@@ -1288,7 +1288,7 @@
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    View.resize(W, H, save.retro ? 0.28 : save.perf >= 1 || save.gfx === 'low' ? Math.min(DPR, 1) : DPR); $('gl').style.imageRendering = save.retro ? 'pixelated' : '';
+    View.resize(W, H, save.retro ? 0.28 : (save.perf >= 1 || save.gfx === 'low' ? Math.min(DPR, 1) : DPR) * (save.perf >= 4 ? 0.6 : save.perf >= 3 ? 0.75 : 1)); $('gl').style.imageRendering = save.retro ? 'pixelated' : '';
   }
 
   // ---------- Round flow ----------
@@ -1320,7 +1320,7 @@
     return startHole0(i);
   }
   function startHole0(i) {
-    epoch++; hMark('hole start'); warm2 = 4;
+    epoch++; hMark('hole start'); warm2 = 4; hSaves = 0;
     // Pro-am day: alternate shot with your celebrity partner, one ball between you (you tee off on the odd holes, they do on the even ones).
     if (mp && mp.proam && !proamNow()) mp = null;
     if (!mp && proamNow()) {
@@ -1472,20 +1472,38 @@
     const t = state === 'moving' ? (ffK > 1 ? 'NORMAL SPEED' : 'FAST \u25B6\uFE0E\u25B6\uFE0E') : (state === 'aim' && putting ? 'PUTT' : 'SWING');
     if (t !== ffShown) { ffShown = t; $('swingBtn').textContent = t === 'PUTT' ? 'SWING' : t; }
   }
-  function action() {
+  function action(when) {
     if (state === 'moving') return toggleFF();
     if (state === 'replay') return endReplay();
     if (aiTurn()) return;                    // the computer is playing
     if (overlayOpen) return;
-    if (state === 'aim') { meter = { phase: 'up', pos: ACC, power: 0, hold: 0, last: performance.now() }; state = 'swing'; sfx.tick(); }
+    if (state === 'aim') {
+      // 2 Dec: a swing cannot start until the 3D view has finished preparing the hole (the frame or two in which shaders and textures are
+      // built), so that work can never land in the middle of a swing. A press in that moment is held and starts the swing as soon as it is ready.
+      if (View.settled && !View.settled()) { swingWant = performance.now(); return; }
+      meter = { phase: 'up', pos: ACC, power: 0, hold: 0, last: performance.now() }; state = 'swing'; sfx.tick();
+    }
     else if (state === 'swing') {
       const now = performance.now();
       if (meter.stick) return;                       // a stick swing is finished with the stick
       if (now - meter.last < 180) return;            // ignore key bounce and accidental double presses
-      if (meter.phase === 'up') { meter.last = now; lockPower(); }
-      else if (meter.phase === 'down' && meter.hold <= 0) fire(meter.pos - ACC);
+      // 3 Dec: the marker is taken to be where it really was at the moment of the press, not where the last drawn frame left it. At 60
+      // frames a second the difference is nothing; on a slow computer a frame is longer than the whole sweet spot, and a press used to
+      // land wherever the frame happened to be. (The key or click carries its own time; a controller button does not, so it uses now.)
+      const lag = clamp(((when > 0 ? when : now) - frameT) / 1000, 0, 0.05);
+      if (meter.phase === 'up') { meter.pos = Math.min(1, meter.pos + (1 - ACC) / 1.3 * lag * aidK('meter')); meter.last = now; lockPower(); }
+      else if (meter.phase === 'down' && meter.hold <= 0) fire(Math.max(0, meter.pos - meterDown() * lag) - ACC);
     }
   }
+  // How fast the marker comes back down the meter, in meter lengths a second.
+  // 3 Dec: easier from the first swing, with less gained from each skill point and each putter. A new player had 14 thousandths of a second
+  // either side of the line for a perfect full swing (under one frame of a 60 frame screen) and a maxed-out one 21; a beginner could not
+  // play it. Now the meter comes down a fifth slower and the sweet spot is wider at every level, and the skills add half to two thirds of
+  // what they did: full swing 26 at level 1 rising to 33 fully upgraded; putting 36 with the first putter rising to 79 (it was 20 to 84).
+  // Old figures, for reference: full swing speed 1.25 less 0.4% a point, sweet spot 0.018 plus 0.0006 a point; putting speed 0.9 less 1% a
+  // point, sweet spot 0.022 plus 0.001 a point, putters 0.8 to 1.75 times. Computer players are untouched. For the old feel on a
+  // developed golfer, Difficulty has Sweet spot: tighter and Meter speed: faster.
+  function meterDown() { const sk = play.skills; return (putting ? 0.75 * (1 - 0.005 * sk.putting) * mods(CLUBS[club]).tempo : 1.0 * (1 - 0.002 * sk.accuracy) * wearMod('tempo')) * (1 + 0.25 * pressure) * aidK('meter'); }
   // Half-width of the perfect zone on the meter for the club in hand.
   // What the next stroke is for, shown only when the shot can finish in the hole.
   function forText() {
@@ -1520,7 +1538,7 @@
   function aid(id) { const v = save.aid && save.aid[id]; return !v || (save.round && save.round.daily) ? AID_STD[id] : v; }
   function aidK(id) { return aiTurn() ? 1 : AID_K[id][aid(id)] || 1; }
   function sweet() { const sk = play.skills; return (1 - 0.1 * Math.min(3, save.ngp || 0)) * wearMod('zone') * (aiTurn() ? (putting ? (0.010 + 0.0022 * sk.putting) * mods(CLUBS[club]).zone : 0.006 + 0.0018 * sk.accuracy)      /* computer players keep the old figures, so their strength is unchanged */
-      : putting ? (0.022 + 0.001 * sk.putting) * mods(CLUBS[club]).zone : 0.018 + 0.0006 * sk.accuracy) * (1 - 0.25 * pressure) * (1 - 0.35 * overswing()) * aidK('zone'); }
+      : putting ? (0.030 + 0.0006 * sk.putting) * mods(CLUBS[club]).zone : 0.026 + 0.0004 * sk.accuracy) * (1 - 0.25 * pressure) * (1 - 0.35 * overswing()) * aidK('zone'); }
   // The power zone (27 Nov; re-based 28 Nov). On a full swing the line near the top of the meter, SMOOTH of the way up the scale, is the
   // club's full carry: set the power there and the ball goes the distance the club says. Below the line the scale runs evenly from nothing
   // up to that carry. Past the line, into the red end, is going after it: up to OVER more carry at the very top (7%), but the sweet spot
@@ -3244,7 +3262,7 @@
     showCard('<div class="sub">Settings</div><h2>Settings</h2>' +
       '<div class="btns"><button class="btn" data-act="sound">Sound: ' + (save.sound ? 'on' : 'off') + '</button><button class="btn" data-act="voice">Commentary voice: ' + (save.voice === false ? 'off' : 'on') + '</button>' +
       '<button class="btn" data-act="stick">Controller swing: ' + (save.stick ? 'right stick' : 'three presses') + '</button><button class="btn" data-act="golfer">Golfer: ' + (save.golfer === 'f' ? 'woman' : 'man') + '</button><button class="btn" data-act="grass">Grass: ' + ({ off: 'off', low: 'low', high: 'high' })[save.grass || 'low'] + '</button><button class="btn" data-act="gfx">Graphics: ' + ({ low: 'Low', medium: 'Medium', high: 'High' })[save.gfx || 'medium'] + '</button>' + (ballsOpen().length > 1 ? '<button class="btn" data-act="ballsel">Ball: ' + (BALLS.find(function (b) { return b.id === save.ball; }) || BALLS[0]).n + '</button>' : '') + (eggs().f.konami ? '<button class="btn" data-act="retro">Retro mode: ' + (save.retro ? 'on' : 'off') + '</button>' : '') + '</div>' +
-      (save.perf ? '<p class="dim">The graphics detail was lowered automatically because the game was running slowly (' + (save.perf >= 2 ? 'no shadows, ' : '') + 'standard resolution). <button class="btn" data-act="perf">Restore full detail</button></p>' : '') +
+      (save.perf ? '<p class="dim">The graphics detail was lowered automatically because the game was running slowly (' + (save.perf >= 2 ? 'no shadows, ' : '') + (save.perf >= 3 ? 'reduced' : 'standard') + ' resolution). <button class="btn" data-act="perf">Restore full detail</button></p>' : '') +
       '<p>Commentator: <select class="inp" id="voiceSel"><option value=""' + (save.voiceName ? '' : ' selected') + '>Lewis (recorded)</option>' + (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(function (v) { return /^en/i.test(v.lang); }).map(function (v) {
         return '<option' + (v.name === save.voiceName ? ' selected' : '') + '>' + v.name.replace(/</g, '') + '</option>'; }).join('') + '</select> <button class="btn" data-act="vtest">Test</button></p>' +
       '<p class="dim">The commentary always appears as a caption. Lewis is recorded and sounds the same everywhere; the other voices are your browser\'s own and vary from one computer to another. Either way it needs sound switched on.</p>' +
@@ -3266,7 +3284,7 @@
         gfx: function () { save.gfx = ({ low: 'medium', medium: 'high', high: 'low' })[save.gfx || 'medium']; View.setQuality(save.gfx); resize(); persist(); showSettings(); },
         grass: function () { save.grass = ({ low: 'high', high: 'off', off: 'low' })[save.grass || 'low']; View.setGrass(save.grass); persist(); showSettings(); },
         exp: function () { exportSave(); },
-        perf: function () { save.perf = 0; if (save.grass === 'off') save.grass = 'low'; applyDetail(); persist(); perfHold = 12; showSettings(); },
+        perf: function () { save.perf = 0; if (save.perfFrom) { save.gfx = save.perfFrom.gfx; save.grass = save.perfFrom.grass; save.perfFrom = null; } else if (save.grass === 'off') save.grass = 'low'; applyDetail(); persist(); perfHold = 12; perfStop = true; showSettings(); },
         tips: function (b) { save.tips = {}; persist(); b.textContent = 'Tips will show on your next round'; },
         imp: function () { importSave(); },
         rstats: function (b) { sure(b, 'Click again to clear all records', function () { save.stats = blankSave().stats; save.ach = {}; save.trophies = []; save.cuttings = []; persist(); showSettings(); }); },
@@ -3435,7 +3453,7 @@
         else if (meter.phase === 'up') { meter.pos += (1 - ACC) / 1.3 * dt * aidK('meter'); if (meter.pos >= 1) { meter.pos = 1; lockPower(); } }
         else if (meter.phase === 'down' && meter.hold > 0) meter.hold -= dt;
         else if (meter.phase === 'down') {
-          meter.pos -= (putting ? 0.9 * (1 - 0.01 * sk.putting) * mods(CLUBS[club]).tempo : 1.25 * (1 - 0.004 * sk.accuracy) * wearMod('tempo')) * (1 + 0.25 * pressure) * dt * aidK('meter');
+          meter.pos -= meterDown() * dt;
           if (meter.pos <= 0) { meter.pos = 0; fire(-ACC); }
         }
       } else if (state === 'moving') {
@@ -3702,7 +3720,7 @@
   }
 
   // Overhead map: the whole hole for full shots, the green for putts.
-  let miniGreen = false;
+  let miniGreen = false, miniKey = '', miniFront = 0;
   function drawMini(aiming) {
     const mi = View.map; if (!mi) return;
     const b = hole.bounds, g = hole.green;
@@ -3713,7 +3731,17 @@
       // 27 Nov (late): the complaint was never the close-up, it was that the map switched to it while the tee shot was still in the air, as
       // the ball flew into range. So the choice is made only while aiming and holds until the next shot is being aimed. (An earlier change
       // the same day had replaced the close-up with a wider view of ball, landing area and green; that is undone.)
-      if (state === 'aim') miniGreen = distPin() <= landLen(shownCarryOf(CLUBS[club])) * 1.12 + 12;
+      // 2 Dec: it was zooming in when the green was out of reach (anything within 12% and 12 yd of the club's distance counted). Now only
+      // when the club in hand can carry to the front of the green along the line to the pin, counting the most the red end of the meter gives.
+      if (state === 'aim') {
+        const d = distPin(), key = ball.x.toFixed(1) + '|' + ball.y.toFixed(1) + '|' + hole.pin.x + '|' + hole.pin.y;
+        if (key !== miniKey) {
+          miniKey = key; const ux = (hole.pin.x - ball.x) / (d || 1), uy = (hole.pin.y - ball.y) / (d || 1); let f = d;
+          while (f > 0 && C.lieAt(hole, ball.x + ux * (f - 0.5), ball.y + uy * (f - 0.5)) === 'green') f -= 0.5;
+          miniFront = f;
+        }
+        miniGreen = miniFront <= shownCarryOf(CLUBS[club]) * (zoned() ? 1 + OVER : 1) + 2;
+      }
       if (miniGreen) { const r = Math.max(g.rx, g.ry) + 18; x0 = g.x - r; y0 = g.y - r; sw = sh = 2 * r; }
     }
     // the map sits below the conditions panel, which grows when the lie, air and stance lines show
@@ -3818,7 +3846,7 @@
     keys[e.key] = true;
     if (e.code === 'Space' || e.key === 'Enter') {
       e.preventDefault(); if (e.repeat) return;
-      if (overlayOpen) { const b = document.querySelector('#card .btn.primary'); if (b) b.click(); } else action();
+      if (overlayOpen) { const b = document.querySelector('#card .btn.primary'); if (b) b.click(); } else action(e.timeStamp);
     } else if (e.key === 'ArrowUp') { e.preventDefault(); changeClub(-1); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); changeClub(1); }
     else if (state === 'aim' && !overlayOpen && !putting && !aiTurn() && 'wasdq'.indexOf(e.key.toLowerCase()) >= 0 && e.key.length === 1) {
@@ -3899,13 +3927,13 @@
   // opposite. Held back and to the left and pushed through to the front right is a draw, back and right a fade (it sets the side spin).
   // The push is turned into the same figure a three-press swing gives fire(): 0.09 of the stick's travel off line is 0.02 of the meter, the
   // middle of the sweet spot's range, so skills, pressure, the red zone and the Difficulty switches all count exactly as they do there.
-  const STICK_K = 0.02 / 0.09;
+  const STICK_K = 0.028 / 0.09;        // 3 Dec: 0.028 is the middle of the wider sweet spot's range, so the stick asks for the same straightness as before
   function stickShape(tx) { const a = Math.abs(tx); return a < 0.14 ? 0 : Math.min(1, (a - 0.14) / 0.42) * (tx < 0 ? -1 : 1); }
   function padSwing(x, y, dt) {
     const r = Math.hypot(x, y), back = y > 0.45 && r > 0.7, w = pad.sw, now = performance.now();
     if (state === 'aim') {
       if (r < 0.25) w.armed = true;
-      if (w.armed && back) { w.armed = false; meter = { phase: 'up', pos: ACC, power: 0, hold: 0, last: now, stick: true }; state = 'swing'; sfx.tick(); w.top = y; w.topX = x; }
+      if (w.armed && back && (!View.settled || View.settled())) { w.armed = false; meter = { phase: 'up', pos: ACC, power: 0, hold: 0, last: now, stick: true }; state = 'swing'; sfx.tick(); w.top = y; w.topX = x; }
     } else if (state === 'swing' && meter && meter.stick) {
       if (meter.phase === 'up') {
         if (back) {
@@ -3998,7 +4026,7 @@
   cv.addEventListener('pointermove', function (e) { mouse.on = true; if (dragging && state === 'aim' && !overlayOpen) pointAim(e); });
   cv.addEventListener('pointerleave', function () { mouse.on = false; });
   window.addEventListener('pointerup', function () { dragging = false; spinDrag = false; });
-  $('swingBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); action(); });
+  $('swingBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); action(e.timeStamp); });
   $('clubPrev').addEventListener('click', function () { changeClub(-1); });
   $('clubNext').addEventListener('click', function () { changeClub(1); });
   $('menuBtn').addEventListener('click', showPause);
@@ -4008,24 +4036,38 @@
   // ---------- Boot ----------
   let lastT = 0;
   // ---------- Automatic detail ----------
-  // If the game runs below about 24 frames a second for five seconds of play, it lowers the detail a step at a time:
-  // high grass to low, then the 3D view at standard resolution on sharp screens, then no grass, then no shadows. It says so once.
-  let perfN = 0, perfAcc = 0, perfHold = 8, perfTold = false;
+  // 3 Dec: rebuilt after the game was unplayably jumpy on an old laptop. It used to act only below 24 frames a second, took five seconds a
+  // step, never went to Low graphics and never dropped the resolution, so a weak computer sat at 25 to 35 jumpy frames for good. Now: if
+  // play runs below 42 frames a second over two and a half seconds it lowers the detail a step (two steps below 22), in the order that buys
+  // the most for the least loss: High graphics to Medium, high grass to low, standard resolution on sharp screens, Low graphics, no grass,
+  // no shadows, then the 3D view drawn at three quarters and finally at 60% of the screen's size. If two steps running make no real
+  // difference the screen or browser is holding the rate (a 30 frame cap, battery saver) and it stops. It says so once, and Settings
+  // puts everything back.
+  let perfN = 0, perfAcc = 0, perfHold = 4, perfTold = false, perfWas = 0, perfFlat = 0, perfStop = false;
   function perfWatch(raw) {
-    if (state === 'menu' || overlayOpen || document.hidden || raw > 0.5 || !(raw > 0)) { perfN = perfAcc = 0; return; }
+    if (state === 'menu' || overlayOpen || document.hidden || raw > 0.5 || !(raw > 0) || perfStop) { perfN = perfAcc = 0; return; }
     if (perfHold > 0) { perfHold -= raw; return; }
     perfAcc += raw; perfN++;
-    if (perfAcc >= 5) { const fps = perfN / perfAcc; perfAcc = perfN = 0; if (fps < 24) lowerDetail(); }
+    if (perfAcc >= 2.5) {
+      const fps = perfN / perfAcc; perfAcc = perfN = 0;
+      if (perfWas) { if (fps < perfWas * 1.08) { if (++perfFlat >= 2) { perfStop = true; return; } } else perfFlat = 0; }
+      if (fps < 42) { perfWas = fps; if (!lowerDetail() || (fps < 22 && !lowerDetail())) perfStop = true; } else perfWas = 0;
+    }
   }
   function lowerDetail() {
+    if (!save.perfFrom) save.perfFrom = { gfx: save.gfx, grass: save.grass };      // what to put back
     if (save.gfx === 'high') save.gfx = 'medium';
     else if (save.grass === 'high') save.grass = 'low';
-    else if (!(save.perf >= 1) && DPR > 1) save.perf = 1;
+    else if (!(save.perf >= 1)) save.perf = 1;
+    else if (save.gfx !== 'low') save.gfx = 'low';
     else if (save.grass === 'low') save.grass = 'off';
     else if (!(save.perf >= 2)) save.perf = 2;
-    else return;
-    applyDetail(); persist(); perfHold = 6;
-    if (!perfTold) { perfTold = true; toast('Running slowly on this computer, so the graphics detail has been lowered. You can change it in Settings.', 5000); }
+    else if (!(save.perf >= 3)) save.perf = 3;
+    else if (!(save.perf >= 4)) save.perf = 4;
+    else return false;
+    applyDetail(); persist(); perfHold = 2.5;
+    if (!perfTold) { perfTold = true; toast('Running slowly on this computer, so the graphics detail is being lowered. You can change it in Settings.', 5000); }
+    return true;
   }
   function applyDetail() { View.setQuality(save.gfx); View.setGrass(save.grass); View.setShadows(!(save.perf >= 2)); View.setBall(save.ball); resize(); }
   // The pause log (29 Nov). A pause in play cannot be reproduced on the slow test machine, so the game keeps its own record: whenever more
@@ -4033,26 +4075,50 @@
   // own work took in the frame before (moving the game on, drawing the 2D layer, handing the 3D scene to the graphics card) and how many
   // graphics programs existed. Time not accounted for by those was spent outside the game: in the browser, the graphics driver or the
   // sound system. F9, or Settings, shows the last 40.
-  const hitches = [], hEv = { name: 'start', at: 0 }, hPrev = { u: 0, d: 0, gl: 0, st: 'menu', progs: 0 };
-  let hGl = 0;
+  const hitches = [], hEv = { name: 'start', at: 0 }, hPrev = { u: 0, d: 0, gl: 0, st: 'menu', progs: 0, heap: 0, ph: '' };
+  let hGl = 0, hAvg = 0.0167, hLong = 0, hSaves = 0, swingWant = 0, frameT = 0;
+  // 2 Dec: the log is kept between visits (it used to be lost on a reload), and each entry now says what kind of pause it was: the longest
+  // spell the browser reports its main thread as busy during the gap, and the script memory before and after (a fall means the browser was
+  // clearing memory). A gap with no busy spell was not in the page at all: the graphics driver, the browser's drawing or the computer.
+  try { const old = JSON.parse(localStorage.getItem('golfHitch') || '[]'); if (Array.isArray(old)) old.slice(-40).forEach(function (h) { hitches.push(h); }); } catch (e) { /* no log kept */ }
+  // the browser reports a busy spell a moment after it ends, often after the gap has been logged, so each report is matched to the gap it overlaps
+  const hTasks = []; let hLast = null;
+  const hBusy = function (t0, t1) { let b = 0; hTasks.forEach(function (e) { if (e[0] < t1 && e[0] + e[1] > t0) b = Math.max(b, e[1]); }); return Math.round(b); };
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { hTasks.push([e.startTime, e.duration]); if (hTasks.length > 20) hTasks.shift(); });
+    if (hLast) { const b = hBusy(hLast.t0, hLast.t1); if (b > hLast.busy) { hLast.busy = b; try { localStorage.setItem('golfHitch', JSON.stringify(hitches)); } catch (e) { /* not kept */ } } } }).observe({ entryTypes: ['longtask'] }); } catch (e) { hLong = -1; }
+  const heapNow = function () { return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0; };
   function hMark(name) { hEv.name = name; hEv.at = performance.now(); }
   function frame(t) {
-    const raw = (t - lastT) / 1000, dt = Math.min(0.05, raw || 0); lastT = t; perfWatch(raw);
+    const raw = (t - lastT) / 1000, dt = Math.min(0.05, raw || 0); lastT = t; frameT = t; perfWatch(raw);
     if (raw > 0.07 && raw < 5 && !document.hidden && hPrev.st !== 'menu' && !overlayOpen) {
-      const progs = View.progs ? View.progs() : 0;
-      hitches.push({ when: new Date().toTimeString().slice(0, 8), ms: Math.round(raw * 1000), st: hPrev.st, ev: hEv.name, since: (performance.now() - hEv.at) / 1000, u: hPrev.u, d: hPrev.d, gl: hPrev.gl, progs: progs, grew: progs - hPrev.progs, hole: holeIdx + 1 });
-      if (hitches.length > 40) hitches.shift();
+      const progs = View.progs ? View.progs() : 0, d = new Date();
+      // A pause in the middle of your own swing must never cost a shot (2 Dec): the swing is called off and nothing is counted. Only for a
+      // gap well beyond this computer's usual frame, so a slow machine is not forever having its swings cancelled, and not more than three
+      // times on a hole.
+      let saved = false;
+      if (state === 'swing' && meter && !aiTurn() && raw > 0.1 && raw > hAvg * 4 && hSaves < 3) {
+        hSaves++; saved = true; cancelSwing(); pad.sw.armed = false;
+        toast('The game stuttered, so that swing was not counted. Swing again.', 4200);
+      }
+      hitches.push({ when: d.getDate() + '/' + (d.getMonth() + 1) + ' ' + d.toTimeString().slice(0, 8), ms: Math.round(raw * 1000), st: hPrev.st + (hPrev.ph ? ' ' + hPrev.ph : ''), ev: hEv.name, since: (performance.now() - hEv.at) / 1000, u: hPrev.u, d: hPrev.d, gl: hPrev.gl, progs: progs, grew: progs - hPrev.progs, hole: holeIdx + 1,
+        busy: hLong < 0 ? -1 : hBusy(t - raw * 1000, t), t0: t - raw * 1000, t1: t, h0: Math.round(hPrev.heap), h1: Math.round(heapNow()), saved: saved });
+      hLast = hitches[hitches.length - 1]; if (hitches.length > 40) hitches.shift();
+      try { localStorage.setItem('golfHitch', JSON.stringify(hitches)); } catch (e) { /* not kept */ }
     }
-    padPoll(dt); const a = performance.now(); hGl = 0; update(dt); const b = performance.now(); ffLabel(); render(); const c = performance.now();
-    hPrev.u = b - a; hPrev.d = c - b - hGl; hPrev.gl = hGl; hPrev.st = state; hPrev.progs = View.progs ? View.progs() : 0;
+    if (raw > 0 && !document.hidden) hAvg += (Math.min(raw, 0.25) - hAvg) * 0.05;          // this computer's usual frame
+    if (swingWant) { if (state !== 'aim' || overlayOpen || t - swingWant > 1500) swingWant = 0; else if (View.settled()) { swingWant = 0; action(); } }
+    View.live = state === 'swing' || state === 'moving';           // the 3D view puts off anything new (a flock of birds) while a shot is live
+    hPrev.progs = View.progs ? View.progs() : 0; padPoll(dt); const a = performance.now(); hGl = 0; update(dt); const b = performance.now(); ffLabel(); render(); const c = performance.now();
+    hPrev.u = b - a; hPrev.d = c - b - hGl; hPrev.gl = hGl; hPrev.st = state; hPrev.ph = state === 'swing' && meter ? (meter.phase === 'up' ? 'backswing' : meter.hold > 0 ? 'top' : 'downswing') : ''; hPrev.heap = heapNow();
     requestAnimationFrame(frame);
   }
   function showHitches(back) {
     const rows = hitches.slice().reverse().map(function (h) {
       const own = h.u + h.d + h.gl;
-      return h.when + '  hole ' + h.hole + '  ' + h.ms + ' ms  ' + h.st + ', ' + h.since.toFixed(2) + ' s after ' + h.ev + '  |  game ' + h.u.toFixed(0) + ', 2D ' + h.d.toFixed(0) + ', 3D ' + h.gl.toFixed(0) + ', outside ' + Math.max(0, h.ms - own).toFixed(0) + (h.grew ? '  |  +' + h.grew + ' programs' : '');
+      return h.when + '  hole ' + h.hole + '  ' + h.ms + ' ms  ' + h.st + ', ' + h.since.toFixed(2) + ' s after ' + h.ev + '  |  game ' + h.u.toFixed(0) + ', 2D ' + h.d.toFixed(0) + ', 3D ' + h.gl.toFixed(0) + ', outside ' + Math.max(0, h.ms - own).toFixed(0) + (h.grew ? '  |  +' + h.grew + ' shaders built' : '') +
+        (h.busy === undefined ? '' : '  |  page busy ' + (h.busy < 0 ? 'n/a' : h.busy + ' ms') + (h.h0 ? ', memory ' + h.h0 + ' to ' + h.h1 + ' MB' : '') + (h.saved ? '  |  swing called off' : ''));
     });
-    showCard('<div class="sub">Settings</div><h2>Pause log</h2><p>Every pause of more than 70 ms during play since the page was loaded, newest first. If the game stutters, open this straight afterwards and send a screenshot.</p>' +
+    showCard('<div class="sub">Settings</div><h2>Pause log</h2><p>The last 40 pauses of more than 70 ms during play, newest first, kept between visits. If the game stutters, send a screenshot of this.</p>' +
       '<div id="hitchLog">' + (rows.length ? rows.join('\n') : 'No pauses recorded.') + '</div>' +
       '<div class="btns"><button class="btn primary" data-act="back">Back</button></div>', { back: back || showSettings });
   }
